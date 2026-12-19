@@ -8,6 +8,7 @@ const options = {
   key: config.https.key ? fs.readFileSync(config.https.key) : null,
   cert: config.https.cert ? fs.readFileSync(config.https.cert) : null
 }
+let routes = {};
 const log = function () {
   const now = new Date();
   process.stdout.write(`[${now.toISOString()}]: `);
@@ -36,6 +37,12 @@ const getExtension = (path) => {
   }
   return '.' + pieces.pop().split('.').pop();
 }
+const loadRoutes = () => {
+  const list = fs.readdirSync(config.routes);
+  for (let item of list) {
+    routes = { ...routes, ...require(`${config.routes}/${item}`) };
+  }
+}
 const handleRequest = (request, response) => {
   const benchmarkStart = performance.now();
   let filePath;
@@ -54,6 +61,10 @@ const handleRequest = (request, response) => {
       httpCode = 500;
       result = '[denied]';
       end();
+      return;
+    }
+    if (routes[request.url]) {
+      routes[request.url](request, response);
       return;
     }
     let url = new URL(path.join('http://localhost', request.url));
@@ -106,6 +117,7 @@ const handleRequest = (request, response) => {
     log(`[error] ${filePath} (${benchmarkTime} ms, ${request.socket.remoteAddress})`, error);
   }
 }
+loadRoutes();
 http.createServer(handleRequest).listen(parseInt(config.ports.http));
 log(`static file server running at http://localhost:${config.ports.http}`);
 if (options.key && options.cert) {
