@@ -38,6 +38,9 @@ const getExtension = (path) => {
   return '.' + pieces.pop().split('.').pop();
 }
 const loadRoutes = () => {
+  if (!fs.existsSync(config.routes)) {
+    return;
+  }
   const list = fs.readdirSync(config.routes);
   for (let item of list) {
     routes = { ...routes, ...require(`${config.routes}/${item}`) };
